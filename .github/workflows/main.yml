@@ -42,8 +42,10 @@ jobs:
         # gpg-passphrase: MAVEN_GPG_PASSPHRASE # env variable for GPG private key passphrase
     - name: Build
       # Parallel module build; skip coverage (not uploaded anywhere) and SBOM
-      # generation (still produced by the "Deploy snapshot" step, which re-runs packaging)
-      run: ./mvnw -B -q -ff -ntp -T 1C verify -Djacoco.skip=true -Dcyclonedx.skip=true
+      # generation (still produced by the "Deploy snapshot" step, which re-runs packaging).
+      # Test JVMs are short-lived, so C1-only JIT (like MAVEN_OPTS) makes them ~20% faster
+      # (only safe to set `argLine` this way because JaCoCo, which also sets it, is skipped)
+      run: ./mvnw -B -q -ff -ntp -T 1C verify -Djacoco.skip=true -Dcyclonedx.skip=true "-DargLine=-XX:TieredStopAtLevel=1"
     - name: Extract project Maven version
       # Only needed by (and so only run for) the leg that may deploy
       if: ${{ matrix.snapshot && github.event_name != 'pull_request' }}
@@ -55,4 +57,7 @@ jobs:
         CI_DEPLOY_USERNAME: ${{ secrets.CENTRAL_DEPLOY_USERNAME }}
         CI_DEPLOY_PASSWORD: ${{ secrets.CENTRAL_DEPLOY_PASSWORD }}
         # MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+      # NOTE: must NOT use "-T": central-publishing-maven-plugin uploads all deferred
+      # artifacts when the *last project in reactor order* runs, which in a parallel
+      # build may happen before other modules are done (-> incomplete snapshot deploy)
       run: ./mvnw -B -q -ff -DskipTests -ntp source:jar deploy

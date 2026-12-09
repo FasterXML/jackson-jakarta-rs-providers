@@ -136,11 +136,10 @@ https://stackoverflow.com/questions/44088493/jersey-stopped-working-with-injecti
 
   <!-- Alas, need to include snapshot reference since otherwise can not find
        snapshot of parent... -->
-  <!-- 14-Jul-2022, tatu: Worse. We need both "new" and "old" Snapshot repositories
-       because "jackson-annotations" is published via "old"
-    -->
   <repositories>
     <!-- 13-May-2025, tatu: and now moving to Central Portal -->
+    <!-- 08-Dec-2026, tatu: removed old "oss.sonatype.org" snapshot repo: service
+         was shut down (only returns 404s), so it just slowed down resolution -->
     <repository>
       <id>central-snapshots</id>
       <name>Sonatype Central Portal (snapshots)</name>
@@ -148,14 +147,7 @@ https://stackoverflow.com/questions/44088493/jersey-stopped-working-with-injecti
       <releases><enabled>false</enabled></releases>
       <snapshots><enabled>true</enabled></snapshots>
     </repository>
-    <repository>
-      <id>sonatype-nexus-snapshots-old</id>
-      <name>Sonatype Nexus Snapshots (old)</name>
-      <url>https://oss.sonatype.org/content/repositories/snapshots</url>
-      <releases><enabled>false</enabled></releases>
-      <snapshots><enabled>true</enabled></snapshots>
-    </repository>
-  </repositories>  
+  </repositories>
 
   <build>
     <plugins>
