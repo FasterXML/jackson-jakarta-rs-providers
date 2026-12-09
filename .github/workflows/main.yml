@@ -60,4 +60,6 @@ jobs:
       # NOTE: must NOT use "-T": central-publishing-maven-plugin uploads all deferred
       # artifacts when the *last project in reactor order* runs, which in a parallel
       # build may happen before other modules are done (-> incomplete snapshot deploy)
-      run: ./mvnw -B -q -ff -DskipTests -ntp source:jar deploy
+      # Uploads are sequential (several hundred PUTs), so skip the extra round-trip
+      # of "Expect: 100-continue" handshake Maven Resolver does by default per PUT
+      run: ./mvnw -B -q -ff -DskipTests -ntp -Daether.connector.http.expectContinue=false source:jar deploy
