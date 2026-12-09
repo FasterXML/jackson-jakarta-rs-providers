@@ -25,6 +25,10 @@ matching Jackson artifacts are in the local repo.
 ```
 
 - JDK 17+ required (source/target 17).
+- Parallel builds are safe (test servers bind ephemeral ports): CI uses
+  `./mvnw -T 1C verify -Djacoco.skip=true -Dcyclonedx.skip=true`, roughly 3x faster than
+  a plain serial `verify`. New Jetty-based tests must use `startServer(app)` + `baseUrl(server)`,
+  never a fixed port.
 - `-Dtest=X` with `-am` fails on the `base` module unless
   `-Dsurefire.failIfNoSpecifiedTests=false` is added.
 - `*IT.java` (the `ServiceLoaderIT` in each format module) runs under failsafe during
