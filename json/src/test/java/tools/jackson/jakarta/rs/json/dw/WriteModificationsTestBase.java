@@ -21,9 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public abstract class WriteModificationsTestBase extends ResourceTestBase
 {
-    final static int TEST_PORT = 6021;
 
-    final static int TEST_PORT2 = 6022;
     
     static class Point {
         public int x, y;
@@ -126,9 +124,9 @@ public abstract class WriteModificationsTestBase extends ResourceTestBase
     public void testNoIndentWithFilter() throws Exception
     {
         // We need a filter to inject modifier that enables
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class,
+        Server server = startServer(SimpleResourceApp.class,
                 InjectingFilter.class);
-        final URL url = URI.create("http://localhost:"+TEST_PORT+"/point").toURL();
+        final URL url = URI.create(baseUrl(server) + "/point").toURL();
 
         try {
             IndentingModifier.doIndent = false;
@@ -142,8 +140,8 @@ public abstract class WriteModificationsTestBase extends ResourceTestBase
     public void testNoIndentWithResource() throws Exception
     {
         // We need a filter to inject modifier that enables
-        Server server = startServer(TEST_PORT2, SimpleIndentingApp.class);
-        final String URL_BASE = "http://localhost:"+TEST_PORT2+"/point";
+        Server server = startServer(SimpleIndentingApp.class);
+        final String URL_BASE = baseUrl(server) + "/point";
 
         try {
             String json = readUTF8(URI.create(URL_BASE).toURL().openStream());
@@ -167,9 +165,9 @@ public abstract class WriteModificationsTestBase extends ResourceTestBase
     public void testIndentationWithFilter() throws Exception
     {
         // We need a filter to inject modifier that enables
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class,
+        Server server = startServer(SimpleResourceApp.class,
                 InjectingFilter.class);
-        final URL url = URI.create("http://localhost:"+TEST_PORT+"/point").toURL();
+        final URL url = URI.create(baseUrl(server) + "/point").toURL();
 
         try {
             IndentingModifier.doIndent = true;
@@ -188,8 +186,8 @@ public abstract class WriteModificationsTestBase extends ResourceTestBase
     public void testIndentationWithResource() throws Exception
     {
         // We need a filter to inject modifier that enables
-        Server server = startServer(TEST_PORT2, SimpleIndentingApp.class);
-        final String URL_BASE = "http://localhost:"+TEST_PORT2+"/point";
+        Server server = startServer(SimpleIndentingApp.class);
+        final String URL_BASE = baseUrl(server) + "/point";
 
         try {
             String json = readUTF8(URI.create(URL_BASE + "?indent=true").toURL().openStream());

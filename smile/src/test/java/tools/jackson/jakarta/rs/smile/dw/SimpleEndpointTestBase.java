@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public abstract class SimpleEndpointTestBase extends ResourceTestBase
 {
-    final static int TEST_PORT = 6011;
     
     static class Point {
         public int x, y;
@@ -79,11 +78,11 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testStandardSmile() throws Exception
     {
         final ObjectMapper mapper = new SmileMapper();
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class);
+        Server server = startServer(SimpleResourceApp.class);
         Point p;
 
         try {
-            InputStream in = URI.create("http://localhost:"+TEST_PORT+"/point").toURL().openStream();
+            InputStream in = URI.create(baseUrl(server) + "/point").toURL().openStream();
             p = mapper.readValue(in, Point.class);
             in.close();
         } finally {
@@ -99,11 +98,11 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testCustomMediaTypeWithSmileExtension() throws Exception
     {
         final ObjectMapper mapper = new SmileMapper();
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class);
+        Server server = startServer(SimpleResourceApp.class);
         Point p;
 
         try {
-            final URL url = URI.create("http://localhost:" + TEST_PORT + "/point/custom").toURL();
+            final URL url = URI.create(baseUrl(server) + "/point/custom").toURL();
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestProperty("Accept", "application/vnd.com.example.v1+smile");
             InputStream in = conn.getInputStream();
@@ -123,9 +122,9 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     @Test
     public void testUntouchables() throws Exception
     {
-        Server server = startServer(TEST_PORT, SimpleRawApp.class);
+        Server server = startServer(SimpleRawApp.class);
         try {
-            InputStream in = URI.create("http://localhost:"+TEST_PORT+"/raw/bytes").toURL().openStream();
+            InputStream in = URI.create(baseUrl(server) + "/raw/bytes").toURL().openStream();
             assertArrayEquals(UNTOUCHABLE_RESPONSE, readAll(in));
         } finally {
             server.stop();

@@ -11,6 +11,7 @@ import tools.jackson.jakarta.rs.xml.JacksonXMLProvider;
 import tools.jackson.jakarta.rs.xml.JakartaRSTestBase;
 
 import org.eclipse.jetty.server.Server;
+import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.server.handler.ContextHandlerCollection;
 import org.eclipse.jetty.servlet.ServletContextHandler;
 import org.eclipse.jetty.servlet.ServletHolder;
@@ -60,14 +61,16 @@ public abstract class ResourceTestBase extends JakartaRSTestBase
     /**********************************************************
      */
     
-    protected Server startServer(int port, Class<? extends Application> appClass) {
-        return startServer(port, appClass, null);
+    protected Server startServer(Class<? extends Application> appClass) {
+        return startServer(appClass, null);
     }
     
-    protected Server startServer(int port, Class<? extends Application> appClass,
+    protected Server startServer(Class<? extends Application> appClass,
             Class<? extends Filter> filterClass)
     {
-        Server server = new Server(port);
+        // Bind to an ephemeral port (instead of fixed one) so that test classes
+        // and modules may run concurrently without "Address already in use"
+        Server server = new Server(0);
         final ContextHandlerCollection contexts = new ContextHandlerCollection();
         server.setHandler(contexts);
         ServletHolder servlets = new ServletHolder(servletContainerClass());
@@ -88,5 +91,13 @@ public abstract class ResourceTestBase extends JakartaRSTestBase
             throw new RuntimeException(e);
         }
         return server;
+    }
+
+    /**
+     * Returns base URL ({@code http://localhost:PORT}) of given started server,
+     * port being the ephemeral port the server bound to.
+     */
+    protected static String baseUrl(Server server) {
+        return "http://localhost:" + ((ServerConnector) server.getConnectors()[0]).getLocalPort();
     }
 }

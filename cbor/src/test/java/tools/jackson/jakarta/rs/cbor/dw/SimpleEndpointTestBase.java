@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public abstract class SimpleEndpointTestBase extends ResourceTestBase
 {
-    final static int TEST_PORT = 6011;
     
     static class Point {
         public int x, y;
@@ -80,9 +79,9 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testSimpleObject() throws Exception
     {
         final ObjectMapper mapper = new CBORMapper();
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class);
+        Server server = startServer(SimpleResourceApp.class);
         Point p;
-        final URL url = URI.create("http://localhost:"+TEST_PORT+"/point").toURL();
+        final URL url = URI.create(baseUrl(server) + "/point").toURL();
 
         try {
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -105,9 +104,9 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testCustomMediaTypeWithCborExtension() throws Exception
     {
         final ObjectMapper mapper = new CBORMapper();
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class);
+        Server server = startServer(SimpleResourceApp.class);
         Point p;
-        final URL url = URI.create("http://localhost:" + TEST_PORT + "/point/custom").toURL();
+        final URL url = URI.create(baseUrl(server) + "/point/custom").toURL();
 
         try {
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -129,8 +128,8 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     @Test
     public void testUntouchables() throws Exception
     {
-        Server server = startServer(TEST_PORT, SimpleRawApp.class);
-        final URL url = URI.create("http://localhost:"+TEST_PORT+"/raw/bytes").toURL();
+        Server server = startServer(SimpleRawApp.class);
+        final URL url = URI.create(baseUrl(server) + "/raw/bytes").toURL();
         try {
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             _verifyResponse(conn);

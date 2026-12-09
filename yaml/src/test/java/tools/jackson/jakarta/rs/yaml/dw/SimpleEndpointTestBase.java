@@ -31,7 +31,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public abstract class SimpleEndpointTestBase extends ResourceTestBase
 {
-    final private static int TEST_PORT = 6011;
 
     static class Point {
         public int x, y;
@@ -114,10 +113,10 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testSimplePoint() throws Exception
     {
         final ObjectMapper mapper = new YAMLMapper();
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class);
+        Server server = startServer(SimpleResourceApp.class);
         Point p;
         String yaml = null;
-        final URL url = URI.create("http://localhost:" + TEST_PORT + "/point").toURL();
+        final URL url = URI.create(baseUrl(server) + "/point").toURL();
 
         try {
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -142,11 +141,11 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testCustomMediaTypeWithYamlExtension() throws Exception
     {
         final ObjectMapper mapper = new YAMLMapper();
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class);
+        Server server = startServer(SimpleResourceApp.class);
         Point p;
 
         try {
-            final URL url = URI.create("http://localhost:" + TEST_PORT + "/point/custom").toURL();
+            final URL url = URI.create(baseUrl(server) + "/point/custom").toURL();
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestProperty("Accept", "application/vnd.com.example.v1+yaml");
             InputStream in = conn.getInputStream();
@@ -166,8 +165,8 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     @Test
     public void testMultipleMediaTypes() throws Exception
     {
-        Server server = startServer(TEST_PORT, MultiMediaTypeResourceApp.class);
-        final URL url = URI.create("http://localhost:" + TEST_PORT + "/point").toURL();
+        Server server = startServer(MultiMediaTypeResourceApp.class);
+        final URL url = URI.create(baseUrl(server) + "/point").toURL();
         Point p;
 
         final ObjectMapper yamlMapper = new YAMLMapper();
@@ -262,9 +261,9 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     @Test
     public void testUntouchables() throws Exception
     {
-        Server server = startServer(TEST_PORT, SimpleRawApp.class);
+        Server server = startServer(SimpleRawApp.class);
         try {
-            InputStream in = URI.create("http://localhost:"+TEST_PORT+"/raw/bytes").toURL().openStream();
+            InputStream in = URI.create(baseUrl(server) + "/raw/bytes").toURL().openStream();
             assertArrayEquals(UNTOUCHABLE_RESPONSE, readAll(in));
         } finally {
             server.stop();

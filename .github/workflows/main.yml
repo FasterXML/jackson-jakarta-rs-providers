@@ -9,6 +9,10 @@ on:
     paths-ignore:
     - "README.md"
     - "release-notes/*"
+# Cancel superseded PR builds (but never push builds, which may deploy snapshots)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
     runs-on: 'ubuntu-24.04'
@@ -20,7 +24,8 @@ jobs:
           - java_version: '17'
             snapshot: 1
     env:
-      JAVA_OPTS: "-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
+      # NOTE: Maven reads MAVEN_OPTS, not JAVA_OPTS
+      MAVEN_OPTS: "-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Set up JDK
@@ -36,8 +41,12 @@ jobs:
         # gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }} # Value of the GPG private key to import
         # gpg-passphrase: MAVEN_GPG_PASSPHRASE # env variable for GPG private key passphrase
     - name: Build
-      run: ./mvnw -B -q -ff -ntp verify
+      # Parallel module build; skip coverage (not uploaded anywhere) and SBOM
+      # generation (still produced by the "Deploy snapshot" step, which re-runs packaging)
+      run: ./mvnw -B -q -ff -ntp -T 1C verify -Djacoco.skip=true -Dcyclonedx.skip=true
     - name: Extract project Maven version
+      # Only needed by (and so only run for) the leg that may deploy
+      if: ${{ matrix.snapshot && github.event_name != 'pull_request' }}
       id: projectVersion
       run: echo "version=$(./mvnw org.apache.maven.plugins:maven-help-plugin:3.5.1:evaluate -DforceStdout -Dexpression=project.version -q)" >>$GITHUB_OUTPUT
     - name: Deploy snapshot
