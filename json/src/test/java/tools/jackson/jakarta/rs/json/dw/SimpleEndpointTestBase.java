@@ -39,7 +39,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public abstract class SimpleEndpointTestBase extends ResourceTestBase
 {
-    final protected static int TEST_PORT = 6011;
     
     static protected class Point {
         public int x, y;
@@ -422,11 +421,11 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testStandardJson() throws Exception
     {
         final ObjectMapper mapper = new JsonMapper();
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class);
+        Server server = startServer(SimpleResourceApp.class);
         Point p;
 
         try {
-            InputStream in = URI.create("http://localhost:"+TEST_PORT+"/point/javascript").toURL().openStream();
+            InputStream in = URI.create(baseUrl(server) + "/point/javascript").toURL().openStream();
             p = mapper.readValue(in, Point.class);
             in.close();
         } finally {
@@ -442,10 +441,10 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testAcceptJavascriptType() throws Exception
     {
         final ObjectMapper mapper = new JsonMapper();
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class);
-        URL urlJS = URI.create("http://localhost:"+TEST_PORT+"/point/javascript").toURL();
-        URL urlJsonX = URI.create("http://localhost:"+TEST_PORT+"/point/jsonx").toURL();
-        URL urlCustom = URI.create("http://localhost:"+TEST_PORT+"/point/custom").toURL();
+        Server server = startServer(SimpleResourceApp.class);
+        URL urlJS = URI.create(baseUrl(server) + "/point/javascript").toURL();
+        URL urlJsonX = URI.create(baseUrl(server) + "/point/jsonx").toURL();
+        URL urlCustom = URI.create(baseUrl(server) + "/point/custom").toURL();
 
         try {
             HttpURLConnection conn = (HttpURLConnection) urlJS.openConnection();
@@ -622,9 +621,9 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     private PostResponse _post(Class<? extends Application> appClass,
             String path, String json) throws Exception
     {
-        Server server = startServer(TEST_PORT, appClass);
+        Server server = startServer(appClass);
         try {
-            HttpURLConnection conn = _openPost(path, json);
+            HttpURLConnection conn = _openPost(server, path, json);
             try {
                 int code = conn.getResponseCode();
                 InputStream in = (code < 400) ? conn.getInputStream() : conn.getErrorStream();
@@ -644,9 +643,9 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     }
 
     // Low-level helper: opens connection and sends POST (server must be running)
-    private HttpURLConnection _openPost(String path, String json) throws IOException
+    private HttpURLConnection _openPost(Server server, String path, String json) throws IOException
     {
-        URL url = URI.create("http://localhost:"+TEST_PORT+path).toURL();
+        URL url = URI.create(baseUrl(server) + path).toURL();
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestProperty("Accept", MediaType.APPLICATION_JSON);
         conn.setRequestProperty("Content-Type", MediaType.APPLICATION_JSON);
@@ -663,11 +662,11 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testPointNoTrailingContent() throws Exception
     {
         final ObjectMapper mapper = new ObjectMapper();
-        Server server = startServer(TEST_PORT, SimpleResourceApp.class);
+        Server server = startServer(SimpleResourceApp.class);
         Point p;
 
         try {
-            URL url = URI.create("http://localhost:"+TEST_PORT+"/point/echo").toURL();
+            URL url = URI.create(baseUrl(server) + "/point/echo").toURL();
 
             // First, content with no trailing stuff
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -711,12 +710,12 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     @Test
     public void testUntouchables() throws Exception
     {
-        Server server = startServer(TEST_PORT, SimpleRawApp.class);
+        Server server = startServer(SimpleRawApp.class);
         try {
-            InputStream in = URI.create("http://localhost:"+TEST_PORT+"/raw/string").toURL().openStream();
+            InputStream in = URI.create(baseUrl(server) + "/raw/string").toURL().openStream();
             assertEquals(UNTOUCHABLE_RESPONSE, readUTF8(in));
 
-            in = URI.create("http://localhost:"+TEST_PORT+"/raw/bytes").toURL().openStream();
+            in = URI.create(baseUrl(server) + "/raw/bytes").toURL().openStream();
             assertArrayEquals(UNTOUCHABLE_RESPONSE.getBytes("UTF-8"), readAll(in));
         } finally {
             server.stop();
@@ -731,12 +730,12 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     @Test
     public void testHugeFluffyContent() throws Exception
     {
-        Server server = startServer(TEST_PORT, SimpleFluffyApp.class);
+        Server server = startServer(SimpleFluffyApp.class);
         try {
             // Let's try with 4.5 gigs, just to be sure (should run OOME if buffering; or be
             // super slow if disk-backed buffering)
             final long size = 4500 * 1024 * 1024;
-            InputStream in = URI.create("http://localhost:"+TEST_PORT+"/fluff/bytes?size="+size).toURL().openStream();
+            InputStream in = URI.create(baseUrl(server) + "/fluff/bytes?size="+size).toURL().openStream();
             byte[] stuff = new byte[64000];
             long total = 0L;
             int count;
@@ -767,11 +766,11 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testDynamicTypingSingle() throws Exception
     {
         final ObjectMapper mapper = new JsonMapper();
-        Server server = startServer(TEST_PORT, SimpleDynamicTypingApp.class);
+        Server server = startServer(SimpleDynamicTypingApp.class);
         ExtendedPoint p;
 
         try {
-            InputStream in = URI.create("http://localhost:"+TEST_PORT+"/dynamic/single").toURL().openStream();
+            InputStream in = URI.create(baseUrl(server) + "/dynamic/single").toURL().openStream();
             p = mapper.readValue(in, ExtendedPoint.class);
             in.close();
         } finally {
@@ -789,11 +788,11 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
     public void testDynamicTypingList() throws Exception
     {
         final ObjectMapper mapper = new JsonMapper();
-        Server server = startServer(TEST_PORT, SimpleDynamicTypingApp.class);
+        Server server = startServer(SimpleDynamicTypingApp.class);
         List<ExtendedPoint> l;
 
         try {
-            InputStream in = URI.create("http://localhost:"+TEST_PORT+"/dynamic/list").toURL().openStream();
+            InputStream in = URI.create(baseUrl(server) + "/dynamic/list").toURL().openStream();
             l = mapper.readValue(in, new TypeReference<List<ExtendedPoint>>() { });
             in.close();
         } finally {
@@ -814,18 +813,19 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
 	// for [#87], problems with GenericEntity where type != rawType
     @Test
 	public void testDynamicTypingGenericPageEntity() throws Exception {
-		testDynamicTypingPage(URI.create("http://localhost:" + TEST_PORT + "/dynamic/genericPageEntity"));
+		testDynamicTypingPage("/dynamic/genericPageEntity");
 	}
 
 	// for [#87], problems with GenericEntity where type != rawType
     @Test
 	public void testDynamicTypingGenericPageImplEntity() throws Exception {
-		testDynamicTypingPage(URI.create("http://localhost:" + TEST_PORT + "/dynamic/genericPageImplEntity"));
+		testDynamicTypingPage("/dynamic/genericPageImplEntity");
 	}
 
 	// for [#87], problems with GenericEntity where type != rawType
-	private void testDynamicTypingPage(URI uri) throws Exception {
-		Server server = startServer(TEST_PORT, SimpleDynamicTypingApp.class);
+	private void testDynamicTypingPage(String path) throws Exception {
+		Server server = startServer(SimpleDynamicTypingApp.class);
+		URI uri = URI.create(baseUrl(server) + path);
 		Client client = ClientBuilder.newClient().register(JacksonJsonProvider.class);
 		try {
 			Builder invocationBuilder = client.target(uri).request(MediaType.APPLICATION_JSON_TYPE);
@@ -849,19 +849,19 @@ public abstract class SimpleEndpointTestBase extends ResourceTestBase
 	// for [#87], problems with GenericEntity where type != rawType
     @Test
 	public void testDynamicTypingGenericCollectionEntity() throws Exception {
-		testDynamicTypingCollection(URI.create("http://localhost:" + TEST_PORT + "/dynamic/genericCollectionEntity"));
+		testDynamicTypingCollection("/dynamic/genericCollectionEntity");
 	}
 
 	// for [#87], problems with GenericEntity where type != rawType
     @Test
 	public void testDynamicTypingGenericCollectionImplEntity() throws Exception {
-		testDynamicTypingCollection(URI
-				.create("http://localhost:" + TEST_PORT + "/dynamic/genericCollectionImplEntity"));
+		testDynamicTypingCollection("/dynamic/genericCollectionImplEntity");
 	}
 
 	// for [#87], problems with GenericEntity where type != rawType
-	private void testDynamicTypingCollection(URI uri) throws Exception {
-		Server server = startServer(TEST_PORT, SimpleDynamicTypingApp.class);
+	private void testDynamicTypingCollection(String path) throws Exception {
+		Server server = startServer(SimpleDynamicTypingApp.class);
+		URI uri = URI.create(baseUrl(server) + path);
 		Client client = ClientBuilder.newClient().register(JacksonJsonProvider.class);
 		try {
 			ArrayList<ExtendedPoint> collection = client.target(uri).request(MediaType.APPLICATION_JSON_TYPE)

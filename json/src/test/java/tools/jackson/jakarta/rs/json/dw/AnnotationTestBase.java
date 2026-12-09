@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public abstract class AnnotationTestBase extends ResourceTestBase
 {
-    final static int TEST_PORT = 6030;
 
     @JsonPropertyOrder({ "x", "y", "text" })
     public static class Point {
@@ -77,8 +76,8 @@ public abstract class AnnotationTestBase extends ResourceTestBase
     public void testInputOutputFiltering() throws Exception
     {
         // We need a filter to inject modifier that enables
-        Server server = startServer(TEST_PORT, ResourceApp.class, null);
-        final URL url = URI.create("http://localhost:"+TEST_PORT+"/annotated/view").toURL();
+        Server server = startServer(ResourceApp.class, null);
+        final URL url = URI.create(baseUrl(server) + "/annotated/view").toURL();
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod("POST");
         conn.setRequestProperty("Content-Type", MediaType.APPLICATION_JSON);
