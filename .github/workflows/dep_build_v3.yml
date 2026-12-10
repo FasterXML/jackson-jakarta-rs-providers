@@ -10,11 +10,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: 'ubuntu-22.04'
+    runs-on: 'ubuntu-24.04'
     strategy:
       fail-fast: false
       matrix:
-        java_version: ['17', '21']
+        java_version: ['17', '21', '25']
     env:
       # NOTE: Maven reads MAVEN_OPTS, not JAVA_OPTS
       MAVEN_OPTS: "-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
@@ -25,15 +25,16 @@ jobs:
     - name: Cache key month
       id: month
       run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
-    # Same cache as `main.yml` (see there): 3.x builds share one entry.
-    - name: Cache Maven repository
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    # Same cache as `main.yml` (see there): 3.x builds share one entry. Restore only:
+    # `main.yml`'s deploying leg saves it, so it also holds the plugins deploy needs.
+    - name: Restore Maven repository
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.m2/repository
           ~/.m2/wrapper
-        key: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-        restore-keys: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-
+        key: m2-${{ runner.os }}-${{ steps.month.outputs.month }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+        restore-keys: m2-${{ runner.os }}-${{ steps.month.outputs.month }}-
     # See `main.yml`: never build against stale cached Jackson snapshots.
     - name: Remove cached Jackson snapshots
       run: find ~/.m2/repository/tools/jackson ~/.m2/repository/com/fasterxml/jackson -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} + 2>/dev/null || true

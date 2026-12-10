@@ -10,22 +10,39 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: 'ubuntu-24.04'
     strategy:
       fail-fast: false
       matrix:
         java_version: ['11', '17', '21']
     env:
-      JAVA_OPTS: "-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
+      # NOTE: Maven reads MAVEN_OPTS, not JAVA_OPTS
+      MAVEN_OPTS: "-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         ref: 2.x
+    - name: Cache key month
+      id: month
+      run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+    # As in `main.yml` (see there), but with a prefix of its own: this runs from the
+    # default (3.x) branch, so its entries must not be restored for 3.x builds, nor
+    # 3.x entries for it. (No parallel `-T` build: 2.x tests use fixed ports.)
+    - name: Cache Maven repository
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: m2-2.x-${{ runner.os }}-${{ steps.month.outputs.month }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+        restore-keys: m2-2.x-${{ runner.os }}-${{ steps.month.outputs.month }}-
+    # See `main.yml`: never build against stale cached Jackson snapshots.
+    - name: Remove cached Jackson snapshots
+      run: find ~/.m2/repository/tools/jackson ~/.m2/repository/com/fasterxml/jackson -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} + 2>/dev/null || true
     - name: Set up JDK
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         distribution: 'temurin'
         java-version: ${{ matrix.java_version }}
-        cache: 'maven'
     - name: Build and test
       run: ./mvnw -B -ff -ntp clean verify
