@@ -15,6 +15,8 @@ permissions:
 jobs:
   build:
     runs-on: 'ubuntu-24.04'
+    # Builds take ~3 minutes: fail a hung (test) run early, not at the 6-hour default
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
