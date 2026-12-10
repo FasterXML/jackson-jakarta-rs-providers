@@ -13,6 +13,9 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# Nothing here needs a write token: snapshot deploy uses its own secrets
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: 'ubuntu-24.04'
@@ -36,14 +39,18 @@ jobs:
     # started from an empty repository. `restore-keys` falls back to the newest entry
     # (other branches may read the default branch's). The month in the key starts a
     # fresh entry monthly, so artifacts no longer used do not pile up.
-    - name: Cache Maven repository
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    # Restore here, save at the end and only from the leg that deploys: legs share
+    # one key, and a test-only leg saving first would leave out plugins needed only
+    # for deploying, which then had to be fetched from Central (and its 429s) every time.
+    - name: Restore Maven repository
+      id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.m2/repository
           ~/.m2/wrapper
-        key: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-        restore-keys: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-
+        key: m2-${{ runner.os }}-${{ steps.month.outputs.month }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+        restore-keys: m2-${{ runner.os }}-${{ steps.month.outputs.month }}-
     # Jackson snapshots change with nearly every upstream push, so caching them saves
     # little; and if snapshot metadata cannot be fetched (e.g. Central 503), Maven
     # silently falls back to the cached, possibly weeks-old jar. Without them, such an
@@ -68,10 +75,16 @@ jobs:
       # (only safe to set `argLine` this way because JaCoCo, which also sets it, is skipped)
       run: ./mvnw -B -q -ff -ntp -T 1C verify -Djacoco.skip=true -Dcyclonedx.skip=true "-DargLine=-XX:TieredStopAtLevel=1"
     - name: Extract project Maven version
-      # Only needed by (and so only run for) the leg that may deploy
-      if: ${{ matrix.snapshot && github.event_name != 'pull_request' }}
+      # Only needed by the leg that may deploy (but run for its PR builds too, to test it).
+      # Read straight from the pom (`yq` is preinstalled on runners): running
+      # `maven-help-plugin` meant another Maven start and another plugin to download.
+      if: ${{ matrix.snapshot }}
       id: projectVersion
-      run: echo "version=$(./mvnw org.apache.maven.plugins:maven-help-plugin:3.5.1:evaluate -DforceStdout -Dexpression=project.version -q)" >>$GITHUB_OUTPUT
+      run: |
+        version=$(yq -p xml '.project.version' pom.xml)
+        echo "Project version: '$version'"
+        test -n "$version" && test "$version" != "null"
+        echo "version=$version" >>"$GITHUB_OUTPUT"
     - name: Deploy snapshot
       if: ${{ matrix.snapshot &&  github.event_name != 'pull_request' && endsWith(steps.projectVersion.outputs.version, '-SNAPSHOT') }}
       env:
@@ -84,3 +97,16 @@ jobs:
       # Uploads are sequential (several hundred PUTs), so skip the extra round-trip
       # of "Expect: 100-continue" handshake Maven Resolver does by default per PUT
       run: ./mvnw -B -q -ff -DskipTests -ntp -Daether.connector.http.expectContinue=false source:jar deploy
+    # Jackson snapshots (including the ones just built and installed) are left out, as above
+    - name: Remove Jackson snapshots before saving cache
+      if: ${{ matrix.snapshot && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true' }}
+      run: find ~/.m2/repository/tools/jackson ~/.m2/repository/com/fasterxml/jackson -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} + 2>/dev/null || true
+    # Entries are immutable, so only save when the exact key was not restored
+    - name: Save Maven repository
+      if: ${{ matrix.snapshot && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: ${{ steps.cache.outputs.cache-primary-key }}
