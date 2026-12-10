@@ -45,5 +45,7 @@ jobs:
         java-version: ${{ matrix.java_version }}
     - name: Build and test
       # Parallel module build; skip coverage (not uploaded) and SBOM generation;
-      # C1-only JIT for (short-lived) test JVMs too
-      run: ./mvnw -B -ff -ntp -T 1C clean verify -Djacoco.skip=true -Dcyclonedx.skip=true "-DargLine=-XX:TieredStopAtLevel=1"
+      # C1-only JIT for (short-lived) test JVMs too.
+      # No `clean` (fresh checkout): the restored cache is saved by `main.yml`, which
+      # never runs it, so `maven-clean-plugin` would be fetched from Central (and its 429s)
+      run: ./mvnw -B -ff -ntp -T 1C verify -Djacoco.skip=true -Dcyclonedx.skip=true "-DargLine=-XX:TieredStopAtLevel=1"
