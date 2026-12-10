@@ -22,12 +22,26 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         ref: 3.x
+    - name: Cache key month
+      id: month
+      run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+    # Same cache as `main.yml` (see there): 3.x builds share one entry.
+    - name: Cache Maven repository
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+        restore-keys: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-
+    # See `main.yml`: never build against stale cached Jackson snapshots.
+    - name: Remove cached Jackson snapshots
+      run: find ~/.m2/repository/tools/jackson ~/.m2/repository/com/fasterxml/jackson -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} + 2>/dev/null || true
     - name: Set up JDK
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         distribution: 'temurin'
         java-version: ${{ matrix.java_version }}
-        cache: 'maven'
     - name: Build and test
       # Parallel module build; skip coverage (not uploaded) and SBOM generation;
       # C1-only JIT for (short-lived) test JVMs too
