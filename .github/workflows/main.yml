@@ -72,7 +72,7 @@ jobs:
         # gpg-passphrase: MAVEN_GPG_PASSPHRASE # env variable for GPG private key passphrase
     - name: Build
       # Parallel module build; skip coverage (not uploaded anywhere) and SBOM
-      # generation (still produced by the "Deploy snapshot" step, which re-runs packaging).
+      # generation (not needed for snapshots; releases are built separately).
       # Test JVMs are short-lived, so C1-only JIT (like MAVEN_OPTS) makes them ~20% faster
       # (only safe to set `argLine` this way because JaCoCo, which also sets it, is skipped)
       run: ./mvnw -B -q -ff -ntp -T 1C verify -Djacoco.skip=true -Dcyclonedx.skip=true "-DargLine=-XX:TieredStopAtLevel=1"
@@ -98,7 +98,7 @@ jobs:
       # build may happen before other modules are done (-> incomplete snapshot deploy)
       # Uploads are sequential (several hundred PUTs), so skip the extra round-trip
       # of "Expect: 100-continue" handshake Maven Resolver does by default per PUT
-      run: ./mvnw -B -q -ff -DskipTests -ntp -Daether.connector.http.expectContinue=false source:jar deploy
+      run: ./mvnw -B -q -ff -DskipTests -ntp -Dcyclonedx.skip=true -Daether.connector.http.expectContinue=false source:jar deploy
     # Jackson snapshots (including the ones just built and installed) are left out, as above
     - name: Remove Jackson snapshots before saving cache
       if: ${{ matrix.snapshot && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true' }}
