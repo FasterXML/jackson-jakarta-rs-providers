@@ -84,7 +84,7 @@ jobs:
         CI_DEPLOY_USERNAME: ${{ secrets.CENTRAL_DEPLOY_USERNAME }}
         CI_DEPLOY_PASSWORD: ${{ secrets.CENTRAL_DEPLOY_PASSWORD }}
         # MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
-      run: ./mvnw -B -q -ff -DskipTests -ntp source:jar deploy
+      run: ./mvnw -B -q -ff -DskipTests -ntp -Dcyclonedx.skip=true source:jar deploy
     # Jackson snapshots (including the ones just built and installed) are left out, as above
     - name: Remove Jackson snapshots before saving cache
       if: ${{ matrix.snapshot && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true' }}
