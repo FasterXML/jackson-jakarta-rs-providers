@@ -10,6 +10,7 @@ Sub-modules:
 === Releases ===
 ------------------------------------------------------------------------
 
+2.23.1 (12-Dec-2026)
 2.23.0 (07-Nov-2026)
 
 No changes since 2.22
@@ -25,6 +26,7 @@ No changes since 2.22
 
 No changes since 2.21
 
+2.21.10 (12-Dec-2026)
 2.21.9 (24-Nov-2026)
 
 No changes since 2.21.8
@@ -78,6 +80,7 @@ No changes since 2.19.2
 #45: Unify testing structure/tools [JSTEP-10]
 * Woodstox dependency now 7.1.0
 
+2.18.13 (12-Dec-2026)
 2.18.12 (17-Oct-2026)
 2.18.11 (20-Sep-2026)
 2.18.10 (15-Aug-2026)
