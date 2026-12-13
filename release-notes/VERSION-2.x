@@ -25,6 +25,7 @@ No changes since 2.22
 
 No changes since 2.21
 
+2.21.10 (12-Dec-2026)
 2.21.9 (24-Nov-2026)
 
 No changes since 2.21.8
